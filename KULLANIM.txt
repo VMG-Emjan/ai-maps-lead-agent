@@ -1,0 +1,84 @@
+========================================================
+ HARITALAR VERI TOPLAMA AGENT - KULLANIM TALIMATI
+========================================================
+
+NE YAPAR
+--------
+Google Haritalar'dan Turkiye'deki ajanslari il bazinda toplar.
+Her ajans icin: telefon, e-posta, website, il, ilce, rating (Google Haritalar)
+toplar ve filtrelenebilir bir Excel'e yazar. 81 il icin ilerleme takibi tutar.
+Tamamen ucretsiz; API key gerekmez.
+
+
+PAKET ICERIGI
+-------------
+  SKILL.md           -> Skill tanimi (kurallar + is akisi + tuzaklar)
+  AGENT.md           -> Agent misyon/KPI/uyumluluk
+  KULLANIM.txt       -> Bu dosya
+  Turkiye Agent.xlsx -> Cikti dosyasi (ornek veri ile, Istanbul + Bayburt)
+  scripts/
+    scroll_feed.js   -> Maps feed'ini sonuna kadar kaydirir
+    extract_cards.js -> Arama sonuclarini ceker
+    extract_place.js -> Place sayfasindan detay ceker
+    extract_email.js -> Siteden e-posta ceker (cloudflare dahil)
+    excel_init.py    -> Sifirdan bos Excel kurar (81 il)
+    write_rows.py    -> Il ajanslarini yazar + Il Durum isaretler
+
+
+BASKA BILGISAYARDA KURULUM
+--------------------------
+1) Claude Code kurulu olmali (claude.ai/code).
+2) Python 3 + openpyxl:
+       pip install openpyxl
+3) Playwright MCP sunucusu Claude Code'a tanimli olmali.
+   (MCP olmadan Maps tarama calismaz.)
+4) Bu klasoru kopyala. Calisma dizini olarak ac.
+
+
+NASIL CALISTIRILIR
+------------------
+Claude Code'a sunu yaz:
+
+   "SKILL.md dosyasini oku ve Haritalar Veri Toplama akisini calistir.
+    Cikti: Turkiye Agent.xlsx. <IL_ADI> ilinden basla."
+
+Sifirdan bos Excel istersen once:
+   python scripts/excel_init.py "Turkiye Agent.xlsx"
+
+
+IS AKISI (agent otomatik yapar)
+-------------------------------
+1. Excel'i oku/olustur.
+2. (Ilk calistirma) Ucretsiz yontem raporu sun -> kullanici onayi bekle.
+3. Pilot 5 satir -> ozet -> onay.
+4. Il il isle: kucuk ilden basla, bir il bitince DUR ve ozetle.
+5. Bir il bitince Il Durum'da o il = 1.
+
+
+KURALLAR (DEGISTIRME)
+---------------------
+- Rating kaynagi YALNIZ Google Haritalar.
+- Sadece rating > 3.2 olan ajans ana listeye girer.
+  Rating yok veya <= 3.2 ise ana listeye GIRMEZ.
+- Uydurma veri YASAK. Bulunamayan alan = "-".
+- Turkce karakterleri koru.
+- Ayni isletmeyi telefon / website / kaynak link ile tekillestir.
+- Kisi ismi arastirma yok. Adres/Not/Rating-Kaynak sutunu yok.
+
+
+EXCEL SUTUNLARI
+---------------
+Ajanslar : Marka Ismi | Telefon no | E-Mail | WebSitesi | Il | Ilce | Rating | Kaynak Link
+Il Durum : Plaka | Il | Durum(1/0) | Bulunan Ajans | Son Guncelleme
+
+
+BILINEN TUZAKLAR
+----------------
+- Maps sponsorlu sonuclarda website yerine reklam linki (aclk) cikar -> gercek site degil, "-".
+- firmasec.com vb. dizinler ajansin kendi sitesi degil -> "-".
+- Bazi sitelerde SSL cert hatasi -> e-posta cekilemez -> "-".
+- E-posta cloudflare ile maskeliyse WebFetch goremez; Playwright DOM'dan oku.
+- Rating Turkce locale: "4,9" (virgul). Float'a cevirirken , -> .
+- Kucuk illerde ilce cogunlukla "Merkez".
+
+========================================================
