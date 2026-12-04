@@ -1,84 +1,91 @@
 ========================================================
- HARITALAR VERI TOPLAMA AGENT - KULLANIM TALIMATI
+ MAPS DATA COLLECTION AGENT (HARITALAR VERI TOPLAMA) - USAGE GUIDE
 ========================================================
 
-NE YAPAR
---------
-Google Haritalar'dan Turkiye'deki ajanslari il bazinda toplar.
-Her ajans icin: telefon, e-posta, website, il, ilce, rating (Google Haritalar)
-toplar ve filtrelenebilir bir Excel'e yazar. 81 il icin ilerleme takibi tutar.
-Tamamen ucretsiz; API key gerekmez.
+WHAT IT DOES
+------------
+Collects agencies in Turkey from Google Maps (Google Haritalar), province by
+province. For each agency it collects: phone, e-mail, website, province,
+district, rating (Google Maps) and writes them to a filterable Excel workbook.
+Keeps progress tracking for all 81 provinces.
+Completely free; no API key needed.
 
 
-PAKET ICERIGI
--------------
-  SKILL.md           -> Skill tanimi (kurallar + is akisi + tuzaklar)
-  AGENT.md           -> Agent misyon/KPI/uyumluluk
-  KULLANIM.txt       -> Bu dosya
-  Turkiye Agent.xlsx -> Cikti dosyasi (ornek veri ile, Istanbul + Bayburt)
+PACKAGE CONTENTS
+----------------
+  SKILL.md           -> Skill definition (rules + workflow + pitfalls)
+  AGENT.md           -> Agent mission/KPIs/compliance
+  KULLANIM.txt       -> This file
+  Turkiye Agent.xlsx -> Output file (with sample data, Istanbul + Bayburt)
   scripts/
-    scroll_feed.js   -> Maps feed'ini sonuna kadar kaydirir
-    extract_cards.js -> Arama sonuclarini ceker
-    extract_place.js -> Place sayfasindan detay ceker
-    extract_email.js -> Siteden e-posta ceker (cloudflare dahil)
-    excel_init.py    -> Sifirdan bos Excel kurar (81 il)
-    write_rows.py    -> Il ajanslarini yazar + Il Durum isaretler
+    scroll_feed.js   -> Scrolls the Maps feed to the end
+    extract_cards.js -> Pulls the search results
+    extract_place.js -> Pulls details from the place page
+    extract_email.js -> Pulls e-mails from the site (including Cloudflare)
+    excel_init.py    -> Sets up an empty Excel workbook from scratch (81 provinces)
+    write_rows.py    -> Writes a province's agencies + marks Il Durum
 
 
-BASKA BILGISAYARDA KURULUM
---------------------------
-1) Claude Code kurulu olmali (claude.ai/code).
+INSTALLING ON ANOTHER COMPUTER
+------------------------------
+1) Claude Code must be installed (claude.ai/code).
 2) Python 3 + openpyxl:
        pip install openpyxl
-3) Playwright MCP sunucusu Claude Code'a tanimli olmali.
-   (MCP olmadan Maps tarama calismaz.)
-4) Bu klasoru kopyala. Calisma dizini olarak ac.
+3) The Playwright MCP server must be configured in Claude Code.
+   (Maps scanning does not work without the MCP.)
+4) Copy this folder. Open it as the working directory.
 
 
-NASIL CALISTIRILIR
-------------------
-Claude Code'a sunu yaz:
+HOW TO RUN
+----------
+Write this to Claude Code:
 
    "SKILL.md dosyasini oku ve Haritalar Veri Toplama akisini calistir.
     Cikti: Turkiye Agent.xlsx. <IL_ADI> ilinden basla."
 
-Sifirdan bos Excel istersen once:
+   (English: "Read SKILL.md and run the Haritalar Veri Toplama flow.
+    Output: Turkiye Agent.xlsx. Start with the province <IL_ADI>.")
+
+If you want an empty Excel workbook from scratch, first run:
    python scripts/excel_init.py "Turkiye Agent.xlsx"
 
 
-IS AKISI (agent otomatik yapar)
--------------------------------
-1. Excel'i oku/olustur.
-2. (Ilk calistirma) Ucretsiz yontem raporu sun -> kullanici onayi bekle.
-3. Pilot 5 satir -> ozet -> onay.
-4. Il il isle: kucuk ilden basla, bir il bitince DUR ve ozetle.
-5. Bir il bitince Il Durum'da o il = 1.
+WORKFLOW (the agent does this automatically)
+--------------------------------------------
+1. Read/create the Excel workbook.
+2. (First run) Present the free-method report -> wait for user approval.
+3. Pilot of 5 rows -> summary -> approval.
+4. Process province by province: start with a small province; when a
+   province is finished, STOP and summarize.
+5. When a province is finished, set that province = 1 in Il Durum.
 
 
-KURALLAR (DEGISTIRME)
+RULES (DO NOT CHANGE)
 ---------------------
-- Rating kaynagi YALNIZ Google Haritalar.
-- Sadece rating > 3.2 olan ajans ana listeye girer.
-  Rating yok veya <= 3.2 ise ana listeye GIRMEZ.
-- Uydurma veri YASAK. Bulunamayan alan = "-".
-- Turkce karakterleri koru.
-- Ayni isletmeyi telefon / website / kaynak link ile tekillestir.
-- Kisi ismi arastirma yok. Adres/Not/Rating-Kaynak sutunu yok.
+- The rating source is ONLY Google Maps.
+- Only agencies with rating > 3.2 go into the main list.
+  If there is no rating or it is <= 3.2, it does NOT go into the main list.
+- Fabricated data is FORBIDDEN. A field that cannot be found = "-".
+- Preserve Turkish characters.
+- Deduplicate the same business by phone / website / source link.
+- No research of person names. No Address/Note/Rating-Source column.
 
 
-EXCEL SUTUNLARI
----------------
+EXCEL COLUMNS (names are kept exactly as written)
+-------------------------------------------------
 Ajanslar : Marka Ismi | Telefon no | E-Mail | WebSitesi | Il | Ilce | Rating | Kaynak Link
 Il Durum : Plaka | Il | Durum(1/0) | Bulunan Ajans | Son Guncelleme
+(The real sheet/column names use Turkish characters: Il = İl, Ilce = İlçe,
+ Il Durum = İl Durum, Son Guncelleme = Son Güncelleme.)
 
 
-BILINEN TUZAKLAR
-----------------
-- Maps sponsorlu sonuclarda website yerine reklam linki (aclk) cikar -> gercek site degil, "-".
-- firmasec.com vb. dizinler ajansin kendi sitesi degil -> "-".
-- Bazi sitelerde SSL cert hatasi -> e-posta cekilemez -> "-".
-- E-posta cloudflare ile maskeliyse WebFetch goremez; Playwright DOM'dan oku.
-- Rating Turkce locale: "4,9" (virgul). Float'a cevirirken , -> .
-- Kucuk illerde ilce cogunlukla "Merkez".
+KNOWN PITFALLS
+--------------
+- In sponsored Maps results an ad link (aclk) appears instead of the website -> not a real site, "-".
+- firmasec.com and similar directories are not the agency's own site -> "-".
+- Some sites have SSL cert errors -> the e-mail cannot be pulled -> "-".
+- If the e-mail is masked by Cloudflare, WebFetch cannot see it; read it from the DOM with Playwright.
+- Ratings use the Turkish locale: "4,9" (comma). When converting to float, , -> .
+- In small provinces the district is usually "Merkez".
 
 ========================================================

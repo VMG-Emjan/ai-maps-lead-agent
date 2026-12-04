@@ -1,6 +1,6 @@
 ---
 name: haritalar-veri-toplama
-description: Collects agency/company data in Turkey from Google Maps (phone, website, province, district, rating) and pulls the e-mail from the official website. Writes the result to a filterable .xlsx workbook and keeps progress tracking for all 81 provinces. Uses Playwright MCP. Triggers: "harita veri topla", "ajans tara", "il il ajans çek", /haritalar-veri-toplama.
+description: Collects agency/company data in Turkey from Google Maps (phone, website, province, district, rating) and pulls the e-mail from the official website. Writes the result to a filterable .xlsx workbook and keeps progress tracking for all 81 provinces. Uses Playwright MCP. Triggers: "harita veri topla", "ajans tara", "il il ajans çek", "collect map data", "scan agencies", "pull agencies province by province", /haritalar-veri-toplama.
 ---
 
 # Haritalar Veri Toplama Skill (Maps Data Collection)

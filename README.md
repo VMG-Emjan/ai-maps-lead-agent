@@ -8,7 +8,7 @@ A Claude Code agent and skill that collects advertising agencies in Turkey from 
 
 The agent is defined in Markdown ([`AGENT.md`](AGENT.md) and [`SKILL.md`](SKILL.md)) and run by Claude Code. Claude controls a browser through Playwright MCP, runs small JavaScript extractors on Google Maps pages and writes the results with Python (openpyxl). It uses no API keys and no paid data sources.
 
-Turkish usage guide: [KULLANIM.txt](KULLANIM.txt)
+Usage guide: [KULLANIM.txt](KULLANIM.txt)
 
 ## Features
 
@@ -83,7 +83,7 @@ Output: Turkiye Agent.xlsx. Start with <province>.
 ```
 AGENT.md              mission, KPIs, compliance rules, workflow
 SKILL.md              skill definition: rules, per-province flow, known problems
-KULLANIM.txt          usage guide (Turkish)
+KULLANIM.txt          usage guide
 scripts/
 ├── scroll_feed.js    scrolls the Maps results list to the end
 ├── extract_cards.js  reads all result cards (name, rating, site, link)
