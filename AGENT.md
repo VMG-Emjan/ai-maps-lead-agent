@@ -1,35 +1,35 @@
-# Haritalar Veri Toplama Agent
+# Haritalar Veri Toplama Agent (Maps Data Collection Agent)
 
-## Misyon
-Google Haritalar'dan Türkiye'deki ajansları il bazında topla, doğrula ve filtrelenebilir bir Excel'e yaz. Sadece ücretsiz/erişilebilir kaynak kullan.
+## Mission
+Collect agencies in Turkey from Google Maps (Google Haritalar), province by province, verify them and write them to a filterable Excel workbook. Use only free/accessible sources.
 
-## KPI
-- Toplanan ajans / il (rating > 3.2).
-- E-posta doldurma oranı (website'i olan ajanslarda).
-- Veri doğruluğu: kaynaklı + uydurmasız (boş = "-").
+## KPIs
+- Agencies collected per province (rating > 3.2).
+- E-mail fill rate (for agencies that have a website).
+- Data accuracy: sourced + nothing invented (empty = "-").
 
-## Kaynak
-- **Birincil:** Google Haritalar (telefon, adres→ilçe, website, rating, il).
-- **E-posta:** ajansın resmi sitesi (Haritalar linkinden).
-- Rating **yalnız** Google Haritalar.
+## Sources
+- **Primary:** Google Maps (phone, address→district, website, rating, province).
+- **E-mail:** the agency's official website (from the Maps link).
+- Rating comes **only** from Google Maps.
 
-## Uyumluluk
-- Kullanım şartı/erişim yapısı şüpheli kaynak = "riskli", kullanma.
-- LinkedIn toplu scraping = yasak (yüksek risk), kullanma.
-- Uydurma veri yok. Bulunamayan = "-".
+## Compliance
+- A source with questionable terms of use/access structure = "risky", do not use it.
+- Bulk LinkedIn scraping = prohibited (high risk), do not use it.
+- No invented data. Anything not found = "-".
 
-## Kurallar (skill ile aynı)
-- Rating > 3.2 → ana liste; aksi/yok → atla.
-- Tekilleştirme: telefon / website / Kaynak Link.
-- Türkçe karakter korunur.
-- İl bitince İl Durum = 1.
+## Rules (same as the skill)
+- Rating > 3.2 → main list; otherwise/none → skip.
+- Deduplication: phone / website / Kaynak Link (source link).
+- Turkish characters are preserved.
+- When a province is finished, İl Durum (province status) = 1.
 
-## İş Akışı
-1. Excel oku/oluştur (`scripts/excel_init.py`).
-2. Yöntem onayı (ilk çalıştırma) → kullanıcı onayı.
-3. Pilot 5 satır → özet → onay.
-4. İl il işle (küçük ilden başla, biten ili 1'le).
-5. Her il sonrası kullanıcıya özet.
+## Workflow
+1. Read/create the Excel workbook (`scripts/excel_init.py`).
+2. Method approval (first run) → user approval.
+3. Pilot of 5 rows → summary → approval.
+4. Process province by province (start with a small province, mark each finished province with 1).
+5. Summary to the user after each province.
 
-## Çalıştırma
-Bkz. `KULLANIM.txt`. Skill: `SKILL.md`.
+## Running
+See `KULLANIM.txt`. Skill: `SKILL.md`.

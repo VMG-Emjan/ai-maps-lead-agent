@@ -1,57 +1,57 @@
 ---
 name: haritalar-veri-toplama
-description: Google Haritalar'dan Türkiye'deki ajans/firma verisi toplar (telefon, website, il, ilçe, rating) ve resmi siteden e-posta çeker. Sonucu filtrelenebilir .xlsx tablosuna yazar, 81 il ilerleme takibi tutar. Playwright MCP kullanır. Tetikleyici: "harita veri topla", "ajans tara", "il il ajans çek", /haritalar-veri-toplama.
+description: Collects agency/company data in Turkey from Google Maps (phone, website, province, district, rating) and pulls the e-mail from the official website. Writes the result to a filterable .xlsx workbook and keeps progress tracking for all 81 provinces. Uses Playwright MCP. Triggers: "harita veri topla", "ajans tara", "il il ajans çek", /haritalar-veri-toplama.
 ---
 
-# Haritalar Veri Toplama Skill
+# Haritalar Veri Toplama Skill (Maps Data Collection)
 
-Google Haritalar'dan il bazında ajans verisi toplar. Sadece **Playwright MCP** + **WebFetch** + **Python(openpyxl)** kullanır. API key yok, ücretsiz.
+Collects agency data from Google Maps (Google Haritalar), province by province. Uses only **Playwright MCP** + **WebFetch** + **Python (openpyxl)**. No API key, free.
 
-## Çıktı Excel Yapısı
+## Output Excel structure
 
-Sheet **Ajanslar** (8 sütun):
+Sheet **Ajanslar** (agencies, 8 columns):
 `Marka Ismi | Telefon no | E-Mail | WebSitesi | İl | İlçe | Rating | Kaynak Link`
 
-Sheet **İl Durum** (ilerleme takibi):
+Sheet **İl Durum** (progress tracking):
 `Plaka | İl | Durum | Bulunan Ajans | Son Güncelleme`
-- Durum: `1` = il bitti, `0` = yapılmadı.
+- Durum (status): `1` = province finished, `0` = not done.
 
-## Zorunlu Kurallar
+## Mandatory rules
 
-1. **Rating kaynağı = Google Haritalar.** Başka rating kaynağı kullanma.
-2. **Rating > 3.2 olanlar ana listeye** (`Ajanslar`) girer. `<= 3.2` veya **rating yok** olan ana listeye girmez.
-3. **Uydurma yasak.** Bulunamayan her alan = `"-"`. Telefon/adres/rating uydurma.
-4. Türkçe karakterleri koru (İ, ı, ş, ğ, ç, ö, ü).
-5. Kişi ismi araştırma. Not/adres/rating-kaynağı sütunu yok.
-6. Aynı işletmeyi telefon / website / Kaynak Link ile tekilleştir.
-7. Bir il bitince `İl Durum`'da o ili `1` işaretle, `Bulunan Ajans` sayısını ve tarihi yaz.
+1. **Rating source = Google Maps.** Do not use any other rating source.
+2. **Listings with rating > 3.2 go into the main list** (`Ajanslar`). Listings with `<= 3.2` or **no rating** do not go into the main list.
+3. **Inventing data is forbidden.** Every field that cannot be found = `"-"`. Do not invent phone/address/rating.
+4. Preserve Turkish characters (İ, ı, ş, ğ, ç, ö, ü).
+5. Do not research person names. There is no notes/address/rating-source column.
+6. Deduplicate the same business by phone / website / Kaynak Link.
+7. When a province is finished, mark it `1` in `İl Durum`, and write the `Bulunan Ajans` (agencies found) count and the date.
 
-## İş Akışı (il başına)
+## Workflow (per province)
 
-1. Maps ara: `https://www.google.com/maps/search/reklam+ajansı+<İL>`
-2. 3 sn bekle (`browser_wait_for time:3`).
-3. Feed'i sonuna kadar kaydır → `scripts/scroll_feed.js` enjekte et (`browser_evaluate`).
-4. Tüm kartları çek → `scripts/extract_cards.js` (name, rating, site, link).
-5. Rating > 3.2 filtrele. Rating yok/<=3.2 → atla.
-6. Her kalan ajansın place sayfasına git, detay çek → `scripts/extract_place.js` (telefon, adres→ilçe parse, website, rating).
-7. Website varsa e-posta çek: önce `WebFetch <site>/iletisim`, olmazsa `WebFetch <site>/contact` veya kök; cloudflare/maskeli ise Playwright `browser_navigate` + `scripts/extract_email.js` (DOM mailto/regex). SSL/cert/404 hatası → `-`, uydurma yok.
-8. `scripts/write_rows.py` ile satırları yaz + `İl Durum` işaretle.
+1. Search Maps: `https://www.google.com/maps/search/reklam+ajansı+<İL>`
+2. Wait 3 s (`browser_wait_for time:3`).
+3. Scroll the feed to the end → inject `scripts/scroll_feed.js` (`browser_evaluate`).
+4. Pull all cards → `scripts/extract_cards.js` (name, rating, site, link).
+5. Filter rating > 3.2. No rating / <= 3.2 → skip.
+6. Go to the place page of each remaining agency and pull details → `scripts/extract_place.js` (phone, address→district parse, website, rating).
+7. If there is a website, pull the e-mail: first `WebFetch <site>/iletisim`, if that fails `WebFetch <site>/contact` or the root; if it is Cloudflare-protected/masked, use Playwright `browser_navigate` + `scripts/extract_email.js` (DOM mailto/regex). SSL/cert/404 error → `-`, nothing invented.
+8. Write the rows with `scripts/write_rows.py` + mark `İl Durum`.
 
-## Bilinen Tuzaklar (sahada öğrenildi)
+## Known pitfalls (learned in the field)
 
-- Maps reklam (sponsorlu) sonuçlarında `site` alanı `google.com/aclk?...` reklam linki olur → gerçek site değil, `-` yaz.
-- `firmasec.com`, dizin siteleri ajansın kendi sitesi değil → website kabul etme, `-`.
-- Bazı siteler SSL cert hatası verir (`ERR_TLS_CERT_ALTNAME_INVALID`, `ERR_CERT_COMMON_NAME_INVALID`) → e-posta çekilemez, `-`.
-- E-posta cloudflare ile maskeli (`/cdn-cgi/l/email-protection`) → WebFetch göremez, Playwright DOM'dan mailto oku.
-- Adres formatı `... <İlçe>/<İl>` → ilçeyi regex ile ayıkla: `([A-Za-zÇĞİÖŞÜçğıöşü]+)\s*/<İl>`. Küçük illerde ilçe = `Merkez`.
-- Rating Türkçe locale: `4,9` (virgül). Float'a çevirirken `,`→`.`.
-- read_only openpyxl `max_row=None` döner; normal load kullan.
+- In Maps ad (sponsored) results, the `site` field is a `google.com/aclk?...` ad link → not a real site, write `-`.
+- `firmasec.com` and directory sites are not the agency's own website → do not accept them as the website, `-`.
+- Some sites return SSL cert errors (`ERR_TLS_CERT_ALTNAME_INVALID`, `ERR_CERT_COMMON_NAME_INVALID`) → the e-mail cannot be pulled, `-`.
+- E-mail masked by Cloudflare (`/cdn-cgi/l/email-protection`) → WebFetch cannot see it, read the mailto from the DOM with Playwright.
+- Address format `... <İlçe>/<İl>` → extract the district with a regex: `([A-Za-zÇĞİÖŞÜçğıöşü]+)\s*/<İl>`. In small provinces the district = `Merkez`.
+- Ratings use the Turkish locale: `4,9` (comma). When converting to float, `,`→`.`.
+- read_only openpyxl returns `max_row=None`; use a normal load.
 
-## Script Dosyaları
+## Script files
 
-- `scripts/scroll_feed.js` — feed'i sonuna kadar kaydırır.
-- `scripts/extract_cards.js` — arama feed'inden tüm kartları çeker.
-- `scripts/extract_place.js` — place sayfasından detay çeker.
-- `scripts/extract_email.js` — DOM'dan e-posta çeker.
-- `scripts/excel_init.py` — boş Excel + 81 il İl Durum tablosu kurar.
-- `scripts/write_rows.py` — satır ekler + İl Durum işaretler (örnek/şablon).
+- `scripts/scroll_feed.js` — scrolls the feed to the end.
+- `scripts/extract_cards.js` — pulls all cards from the search feed.
+- `scripts/extract_place.js` — pulls details from the place page.
+- `scripts/extract_email.js` — pulls e-mails from the DOM.
+- `scripts/excel_init.py` — sets up an empty Excel workbook + the 81-province İl Durum sheet.
+- `scripts/write_rows.py` — adds rows + marks İl Durum (example/template).
