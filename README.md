@@ -1,5 +1,7 @@
 # Google Maps Agency Lead Agent
 
+> 🇹🇷 **Türkçe sürüm:** Bu projenin Türkçe belgeli hâli [Releases → Türkçe sürüm](https://github.com/VMG-Emjan/ai-maps-lead-agent/releases/tag/turkce) altında. *(A Turkish-language edition is available under Releases.)*
+
 A Claude Code agent and skill that collects advertising agencies in Turkey from Google Maps, one province at a time. It finds each agency's e-mail on its own website and writes everything to a filterable Excel workbook without duplicates.
 
 <!-- TODO: add demo GIF here -->
